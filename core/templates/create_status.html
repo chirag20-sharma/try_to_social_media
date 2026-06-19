@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% block title %}Add Status · Pulse{% endblock %}
+{% block content %}
+<div class="status-create-page">
+  <div class="form-page-card">
+    <div class="form-page-title">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      Add Status
+      <span style="font-size:12px;color:var(--text-muted);font-weight:400;margin-left:auto;">Disappears in 24h</span>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" id="statusForm">
+      {% csrf_token %}
+
+      <!-- Tab toggle -->
+      <div style="display:flex;border:1.5px solid var(--border);border-radius:var(--radius-sm);margin-bottom:20px;overflow:hidden;">
+        <button type="button" id="tabText" onclick="switchTab('text')" style="flex:1;padding:10px;font-size:13px;font-weight:600;background:var(--accent);color:#fff;border:none;cursor:pointer;transition:all .18s;">
+          ✏️ Text Status
+        </button>
+        <button type="button" id="tabPhoto" onclick="switchTab('photo')" style="flex:1;padding:10px;font-size:13px;font-weight:600;background:none;color:var(--text-secondary);border:none;cursor:pointer;transition:all .18s;">
+          📷 Photo Status
+        </button>
+      </div>
+
+      <!-- TEXT STATUS SECTION -->
+      <div id="textSection">
+        <div class="form-group">
+          <label class="input-label">Your Status Text</label>
+          <textarea class="textarea-field" name="text" id="statusText" rows="3" maxlength="200"
+            placeholder="What's on your mind? Share with your followers…"
+            oninput="updatePreview(this.value)"></textarea>
+          <div style="text-align:right;font-size:11px;color:var(--text-muted);margin-top:4px;">
+            <span id="charCount">0</span>/200
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="input-label">Background Color</label>
+          <div class="color-picker-wrap">
+            <div class="color-swatch selected" style="background:#0866ff;" onclick="selectColor(this,'#0866ff')"></div>
+            <div class="color-swatch" style="background:#7b2ff7;" onclick="selectColor(this,'#7b2ff7')"></div>
+            <div class="color-swatch" style="background:#e91e8c;" onclick="selectColor(this,'#e91e8c')"></div>
+            <div class="color-swatch" style="background:#f77b2f;" onclick="selectColor(this,'#f77b2f')"></div>
+            <div class="color-swatch" style="background:#22c55e;" onclick="selectColor(this,'#22c55e')"></div>
+            <div class="color-swatch" style="background:#ef4444;" onclick="selectColor(this,'#ef4444')"></div>
+            <div class="color-swatch" style="background:#0ea5e9;" onclick="selectColor(this,'#0ea5e9')"></div>
+            <div class="color-swatch" style="background:#1a1a2e;" onclick="selectColor(this,'#1a1a2e')"></div>
+          </div>
+          <input type="hidden" name="bg_color" id="bgColorInput" value="#0866ff">
+        </div>
+
+        <div class="form-group">
+          <label class="input-label">Preview</label>
+          <div class="status-preview-box" id="previewBox" style="background:#0866ff;">
+            <div class="status-preview-text" id="previewText">Your status will appear here…</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PHOTO STATUS SECTION -->
+      <div id="photoSection" style="display:none;">
+        <div class="form-group">
+          <label class="input-label">Photo</label>
+          <label class="upload-zone" id="statusUploadZone">
+            <div class="upload-zone-icon">📸</div>
+            <div class="upload-zone-text">Click to upload a photo</div>
+            <div class="upload-zone-sub">Disappears after 24 hours</div>
+            <input type="file" name="image" accept="image/*" onchange="previewStatusImg(this)">
+          </label>
+          <div id="statusImgPreview" style="display:none;margin-top:10px;border-radius:var(--radius-md);overflow:hidden;">
+            <img id="statusPreviewImg" src="" style="width:100%;max-height:280px;object-fit:cover;display:block;">
+            <div style="display:flex;justify-content:flex-end;padding:6px 10px;background:var(--surface-2);">
+              <button type="button" onclick="clearStatusImg()" style="background:none;border:none;color:var(--danger);font-size:12px;font-weight:700;cursor:pointer;">✕ Remove</button>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="input-label">Caption (optional)</label>
+          <input class="input-field" type="text" name="photo_caption" id="photoCaption" placeholder="Add a caption…" maxlength="200">
+        </div>
+      </div>
+
+      <!-- Hidden field to carry photo caption as text when in photo mode -->
+      <input type="hidden" name="tab_mode" id="tabMode" value="text">
+
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          Post Status
+        </button>
+        <a href="{% url 'home' %}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function switchTab(tab) {
+  const isText = tab === 'text';
+  document.getElementById('textSection').style.display = isText ? 'block' : 'none';
+  document.getElementById('photoSection').style.display = isText ? 'none' : 'block';
+  document.getElementById('tabText').style.background = isText ? 'var(--accent)' : 'none';
+  document.getElementById('tabText').style.color = isText ? '#fff' : 'var(--text-secondary)';
+  document.getElementById('tabPhoto').style.background = isText ? 'none' : 'var(--accent)';
+  document.getElementById('tabPhoto').style.color = isText ? 'var(--text-secondary)' : '#fff';
+  document.getElementById('tabMode').value = tab;
+}
+
+function selectColor(el, color) {
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('bgColorInput').value = color;
+  document.getElementById('previewBox').style.background = color;
+}
+
+function updatePreview(val) {
+  document.getElementById('previewText').textContent = val || 'Your status will appear here…';
+  document.getElementById('charCount').textContent = val.length;
+}
+
+function previewStatusImg(input) {
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      document.getElementById('statusPreviewImg').src = e.target.result;
+      document.getElementById('statusImgPreview').style.display = 'block';
+      document.getElementById('statusUploadZone').style.display = 'none';
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+
+function clearStatusImg() {
+  document.querySelector('#photoSection input[type=file]').value = '';
+  document.getElementById('statusImgPreview').style.display = 'none';
+  document.getElementById('statusUploadZone').style.display = 'block';
+}
+
+// On submit, if photo tab is active, copy photo caption into text field
+document.getElementById('statusForm').addEventListener('submit', function() {
+  if (document.getElementById('tabMode').value === 'photo') {
+    const caption = document.getElementById('photoCaption').value;
+    document.getElementById('statusText').value = caption;
+  }
+});
+</script>
+{% endblock %}

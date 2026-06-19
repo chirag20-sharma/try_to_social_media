@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block title %}{{ profile_user.username }} · ApnaMedia{% endblock %}
+{% block content %}
+<div class="profile-page">
+
+  <!-- Profile Hero -->
+  <div class="profile-hero">
+    <div class="profile-hero-inner">
+      <div class="profile-avatar-ring">
+        <div class="profile-avatar-inner">
+          {% if profile_user.profile.avatar %}
+            <img src="{{ profile_user.profile.avatar.url }}" alt="{{ profile_user.username }}">
+          {% else %}
+            {{ profile_user.username|first|upper }}
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="profile-info-wrap">
+        <div class="profile-top-row">
+          <h2>{{ profile_user.username }}</h2>
+          {% if user == profile_user %}
+            <a href="{% url 'edit_profile' %}" class="btn btn-secondary">Edit Profile</a>
+          {% else %}
+            <form method="post" action="{% url 'follow_user' profile_user.username %}">
+              {% csrf_token %}
+              <button class="btn {% if is_following %}btn-secondary{% else %}btn-primary{% endif %}" type="submit">
+                {% if is_following %}
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  Following
+                {% else %}
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Follow
+                {% endif %}
+              </button>
+            </form>
+          {% endif %}
+        </div>
+
+        <div class="profile-stats">
+          <div class="profile-stat">
+            <span class="profile-stat-val">{{ posts.count }}</span>
+            <span class="profile-stat-lbl">posts</span>
+          </div>
+          <div class="profile-stat">
+            <span class="profile-stat-val">{{ followers_count }}</span>
+            <span class="profile-stat-lbl">followers</span>
+          </div>
+          <div class="profile-stat">
+            <span class="profile-stat-val">{{ following_count }}</span>
+            <span class="profile-stat-lbl">following</span>
+          </div>
+        </div>
+
+        {% if profile_user.profile.bio %}
+          <p class="profile-bio-text">{{ profile_user.profile.bio }}</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="profile-tabs" style="margin-bottom:20px;">
+    <div class="profile-tab active">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:5px;"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Posts
+    </div>
+  </div>
+
+  <!-- Grid -->
+  {% if posts %}
+  <div class="profile-grid">
+    {% for post in posts %}
+      {% if post.image %}
+      <div class="profile-grid-cell">
+        <img src="{{ post.image.url }}" alt="post" loading="lazy">
+        <div class="profile-grid-cell-overlay">
+          <span>❤️ {{ post.likes.count }}</span>
+          <span>💬 {{ post.comments.count }}</span>
+        </div>
+      </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-state-icon">📷</div>
+    <h3>No posts yet</h3>
+    <p>{% if user == profile_user %}Share your first photo to get started.{% else %}{{ profile_user.username }} hasn't posted anything yet.{% endif %}</p>
+    {% if user == profile_user %}
+      <a href="{% url 'create_post' %}" class="btn btn-primary">Create Post</a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

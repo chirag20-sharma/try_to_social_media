@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+{% block title %}Post by {{ post.user.username }} · ApnaMedia{% endblock %}
+{% block content %}
+<div style="max-width:860px;margin:28px auto;padding:0 16px;">
+  <div class="card" style="display:flex;min-height:500px;overflow:hidden;">
+
+    <!-- Left: Image -->
+    <div style="flex:1;min-width:0;background:#000;display:flex;align-items:center;justify-content:center;">
+      {% if post.image %}
+        <img src="{{ post.image.url }}" alt="post" style="width:100%;max-height:600px;object-fit:contain;display:block;">
+      {% else %}
+        <div style="padding:60px;text-align:center;color:rgba(255,255,255,.4);">
+          <div style="font-size:64px;margin-bottom:12px;">📝</div>
+          <div style="font-size:16px;">No image</div>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Right: Details -->
+    <div style="width:340px;flex-shrink:0;display:flex;flex-direction:column;border-left:1px solid var(--border);">
+
+      <!-- Header -->
+      <div class="post-header" style="border-bottom:1px solid var(--border);">
+        <a href="{% url 'profile' post.user.username %}" class="avatar avatar-sm">
+          {% if post.user.profile.avatar %}<img src="{{ post.user.profile.avatar.url }}" alt="">{% else %}{{ post.user.username|first|upper }}{% endif %}
+        </a>
+        <div class="post-meta">
+          <a href="{% url 'profile' post.user.username %}" class="post-username">{{ post.user.username }}</a>
+          <div class="post-time">{{ post.created_at|timesince }} ago</div>
+        </div>
+        {% if user == post.user %}
+          <form method="post" action="{% url 'delete_post' post.id %}">
+            {% csrf_token %}
+            <button class="btn-danger-ghost" type="submit" onclick="return confirm('Delete this post?')" title="Delete">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6M9 6V4h6v2"/></svg>
+            </button>
+          </form>
+        {% endif %}
+      </div>
+
+      <!-- Caption + all comments -->
+      <div style="flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px;">
+        {% if post.caption %}
+        <div class="comment-item">
+          <a href="{% url 'profile' post.user.username %}" class="avatar avatar-xs">
+            {% if post.user.profile.avatar %}<img src="{{ post.user.profile.avatar.url }}" alt="">{% else %}{{ post.user.username|first|upper }}{% endif %}
+          </a>
+          <div class="comment-bubble">
+            <a href="{% url 'profile' post.user.username %}" class="comment-user">{{ post.user.username }}</a>
+            <div class="comment-text">{{ post.caption }}</div>
+          </div>
+        </div>
+        {% endif %}
+
+        {% for comment in post.comments.all %}
+        <div class="comment-item">
+          <a href="{% url 'profile' comment.user.username %}" class="avatar avatar-xs">
+            {% if comment.user.profile.avatar %}<img src="{{ comment.user.profile.avatar.url }}" alt="">{% else %}{{ comment.user.username|first|upper }}{% endif %}
+          </a>
+          <div class="comment-bubble">
+            <a href="{% url 'profile' comment.user.username %}" class="comment-user">{{ comment.user.username }}</a>
+            <div class="comment-text">{{ comment.text }}</div>
+            <div style="font-size:10px;color:var(--text-muted);margin-top:3px;">{{ comment.created_at|timesince }} ago</div>
+          </div>
+        </div>
+        {% empty %}
+          <div style="text-align:center;color:var(--text-muted);font-size:13px;padding:20px 0;">No comments yet. Be the first!</div>
+        {% endfor %}
+      </div>
+
+      <!-- Actions + like count -->
+      <div style="border-top:1px solid var(--border);">
+        <div class="post-actions">
+          <form method="post" action="{% url 'like_post' post.id %}">
+            {% csrf_token %}
+            <button class="action-btn {% if post.id in liked_posts %}liked{% endif %}" type="submit">
+              {% if post.id in liked_posts %}
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="#fa3e3e" stroke="#fa3e3e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              {% else %}
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              {% endif %}
+            </button>
+          </form>
+          <button class="action-btn" onclick="document.getElementById('detailComment').focus()">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </button>
+        </div>
+        {% if post.likes.count %}
+        <div class="like-count" style="padding:0 16px 8px;">
+          <span style="color:var(--danger);">❤️</span> {{ post.likes.count }} like{{ post.likes.count|pluralize }}
+        </div>
+        {% endif %}
+
+        <!-- Comment form -->
+        <form class="comment-form-wrap" method="post" action="{% url 'add_comment' post.id %}">
+          {% csrf_token %}
+          <a href="{% url 'profile' user.username %}" class="avatar avatar-xs">
+            {% if user.profile.avatar %}<img src="{{ user.profile.avatar.url }}" alt="">{% else %}{{ user.username|first|upper }}{% endif %}
+          </a>
+          <input class="comment-input" type="text" name="text" id="detailComment" placeholder="Add a comment…" autofocus autocomplete="off">
+          <button class="comment-submit" type="submit">Post</button>
+        </form>
+      </div>
+
+    </div>
+  </div>
+
+  <div style="margin-top:14px;">
+    <a href="javascript:history.back()" style="color:var(--text-muted);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;text-decoration:none;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      Back
+    </a>
+  </div>
+</div>
+{% endblock %}

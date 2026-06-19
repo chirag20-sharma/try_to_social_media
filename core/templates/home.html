@@ -1,0 +1,253 @@
+{% extends 'base.html' %}
+{% block title %}Home · ApnaMedia{% endblock %}
+{% block content %}
+<div class="page-layout">
+  <div class="feed-col">
+
+    <!-- ── STATUS BAR ───────────────────────────── -->
+    <div class="status-bar-wrap">
+      <!-- Add my status button (always first) -->
+      <a href="{% url 'create_status' %}" class="status-bubble">
+        <div class="status-avatar-ring status-add">
+          {% if user.profile.avatar %}
+            <img src="{{ user.profile.avatar.url }}" alt="">
+          {% else %}
+            <span>{{ user.username|first|upper }}</span>
+          {% endif %}
+          <div class="status-add-icon">+</div>
+        </div>
+        <span class="status-label">Your story</span>
+      </a>
+
+      <!-- All statuses (own + following) -->
+      {% for item in status_list %}
+        <a href="{% url 'view_status' item.status.id %}" class="status-bubble">
+          <div class="status-avatar-ring {% if item.viewed %}status-viewed{% endif %} {% if item.is_own %}status-own{% endif %}">
+            {% if item.status.user.profile.avatar %}
+              <img src="{{ item.status.user.profile.avatar.url }}" alt="">
+            {% else %}
+              <span>{{ item.status.user.username|first|upper }}</span>
+            {% endif %}
+          </div>
+          <span class="status-label">{% if item.is_own %}You{% else %}{{ item.status.user.username }}{% endif %}</span>
+        </a>
+      {% endfor %}
+    </div>
+
+    <!-- ── CREATE POST ───────────────────────────── -->
+    <div class="create-post-card">
+      <form method="post" action="{% url 'create_post' %}" enctype="multipart/form-data" id="homePostForm">
+        {% csrf_token %}
+        <div class="create-post-top">
+          <a href="{% url 'profile' user.username %}" class="avatar avatar-sm">
+            {% if user.profile.avatar %}<img src="{{ user.profile.avatar.url }}" alt="">{% else %}{{ user.username|first|upper }}{% endif %}
+          </a>
+          <textarea class="create-post-input" name="caption" placeholder="What's on your mind, {{ user.username }}?" id="homeCaption"></textarea>
+        </div>
+        <div id="homeImgPreview" style="display:none;margin:0 0 10px;border-radius:10px;overflow:hidden;border:1px solid var(--border);">
+          <img id="homePreviewImg" src="" style="width:100%;max-height:260px;object-fit:cover;display:block;">
+          <div style="display:flex;justify-content:flex-end;padding:6px 10px;background:var(--surface-2);">
+            <button type="button" onclick="clearHomeImg()" style="background:none;border:none;color:var(--danger);font-size:12px;font-weight:700;cursor:pointer;">✕ Remove</button>
+          </div>
+        </div>
+        <div class="create-post-divider"></div>
+        <div class="create-post-actions">
+          <label class="create-post-action-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            Photo
+            <input type="file" name="image" accept="image/*" onchange="previewHomeImg(this)">
+          </label>
+          <button class="btn btn-primary" type="submit" style="margin-left:auto;padding:8px 20px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            Share
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- ── POSTS FEED ─────────────────────────────── -->
+    {% for post in posts %}
+    <div class="card post-card" id="post-{{ post.id }}">
+
+      <!-- Header -->
+      <div class="post-header">
+        <a href="{% url 'profile' post.user.username %}" class="avatar avatar-sm">
+          {% if post.user.profile.avatar %}<img src="{{ post.user.profile.avatar.url }}" alt="">{% else %}{{ post.user.username|first|upper }}{% endif %}
+        </a>
+        <div class="post-meta">
+          <a href="{% url 'profile' post.user.username %}" class="post-username">{{ post.user.username }}</a>
+          <div class="post-time">{{ post.created_at|timesince }} ago</div>
+        </div>
+        {% if user == post.user %}
+          <form method="post" action="{% url 'delete_post' post.id %}">
+            {% csrf_token %}
+            <button class="btn-danger-ghost" type="submit" title="Delete post" onclick="return confirm('Delete this post?')">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6M9 6V4h6v2"/></svg>
+            </button>
+          </form>
+        {% endif %}
+      </div>
+
+      <!-- Image -->
+      {% if post.image %}
+      <div class="post-media">
+        <img src="{{ post.image.url }}" alt="post" loading="lazy">
+      </div>
+      {% endif %}
+
+      <!-- Actions row -->
+      <div class="post-actions">
+        <form method="post" action="{% url 'like_post' post.id %}">
+          {% csrf_token %}
+          <button class="action-btn {% if post.id in liked_posts %}liked{% endif %}" type="submit">
+            {% if post.id in liked_posts %}
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="#fa3e3e" stroke="#fa3e3e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            {% else %}
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            {% endif %}
+          </button>
+        </form>
+        <button class="action-btn" type="button" onclick="toggleComments('{{ post.id }}')" title="Comments">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </button>
+        <a href="{% url 'post_detail' post.id %}" class="action-btn" title="View post">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        </a>
+      </div>
+
+      <!-- Like count -->
+      {% if post.likes.count %}
+      <div class="like-count">
+        <span style="color:var(--danger);">❤️</span> {{ post.likes.count }} like{{ post.likes.count|pluralize }}
+      </div>
+      {% endif %}
+
+      <!-- Caption -->
+      {% if post.caption %}
+      <div class="post-caption">
+        <a href="{% url 'profile' post.user.username %}" class="caption-user">{{ post.user.username }}</a>{{ post.caption }}
+      </div>
+      {% endif %}
+
+      <!-- Comments collapsible -->
+      <div class="comments-wrap" id="comments-{{ post.id }}">
+        {% if post.comments.count > 2 %}
+        <button class="view-all-comments" onclick="toggleComments('{{ post.id }}', true)">
+          View all {{ post.comments.count }} comments
+        </button>
+        {% endif %}
+        <div class="comments-list" id="comments-list-{{ post.id }}">
+          {% for comment in post.comments.all|slice:":2" %}
+          <div class="comment-item">
+            <a href="{% url 'profile' comment.user.username %}" class="avatar avatar-xs">
+              {% if comment.user.profile.avatar %}<img src="{{ comment.user.profile.avatar.url }}" alt="">{% else %}{{ comment.user.username|first|upper }}{% endif %}
+            </a>
+            <div class="comment-bubble">
+              <a href="{% url 'profile' comment.user.username %}" class="comment-user">{{ comment.user.username }}</a>
+              <div class="comment-text">{{ comment.text }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Comment form — always visible, no page redirect issues -->
+        <form class="comment-form-wrap" method="post" action="{% url 'add_comment' post.id %}">
+          {% csrf_token %}
+          <a href="{% url 'profile' user.username %}" class="avatar avatar-xs">
+            {% if user.profile.avatar %}<img src="{{ user.profile.avatar.url }}" alt="">{% else %}{{ user.username|first|upper }}{% endif %}
+          </a>
+          <input class="comment-input" type="text" name="text" placeholder="Add a comment…" autocomplete="off">
+          <button class="comment-submit" type="submit">Post</button>
+        </form>
+      </div>
+
+    </div>
+    {% empty %}
+    <div class="empty-state">
+      <div class="empty-state-icon">🌟</div>
+      <h3>Your feed is empty</h3>
+      <p>Follow people or share your first post to get started.</p>
+      <a href="{% url 'search' %}" class="btn btn-primary" style="margin-top:4px;">Discover People</a>
+    </div>
+    {% endfor %}
+
+  </div>
+
+  <!-- ── SIDEBAR ─────────────────────────────────── -->
+  <div class="sidebar-col">
+    <div class="card" style="overflow:visible;">
+      <div class="sidebar-user-card">
+        <div class="sidebar-user-row">
+          <a href="{% url 'profile' user.username %}" class="avatar avatar-md">
+            {% if user.profile.avatar %}<img src="{{ user.profile.avatar.url }}" alt="">{% else %}{{ user.username|first|upper }}{% endif %}
+          </a>
+          <div style="flex:1;min-width:0;">
+            <a href="{% url 'profile' user.username %}" class="sidebar-username">{{ user.username }}</a>
+            {% if user.profile.bio %}<div class="sidebar-bio">{{ user.profile.bio|truncatechars:38 }}</div>{% endif %}
+          </div>
+          <a href="{% url 'logout' %}" class="btn-ghost btn-sm">Log out</a>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <a href="{% url 'create_status' %}" class="btn btn-secondary btn-sm" style="flex:1;justify-content:center;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+            Add Status
+          </a>
+          <a href="{% url 'create_post' %}" class="btn btn-primary btn-sm" style="flex:1;justify-content:center;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            New Post
+          </a>
+        </div>
+      </div>
+
+      {% if suggestions %}
+      <div class="sidebar-section-title">
+        <span>Suggestions</span>
+        <a href="{% url 'search' %}" style="color:var(--accent);font-size:11px;font-weight:600;text-decoration:none;">See all</a>
+      </div>
+      {% for s in suggestions %}
+      <div class="sidebar-suggest-item">
+        <a href="{% url 'profile' s.username %}" class="avatar avatar-sm">
+          {% if s.profile.avatar %}<img src="{{ s.profile.avatar.url }}" alt="">{% else %}{{ s.username|first|upper }}{% endif %}
+        </a>
+        <div class="sugg-info">
+          <a href="{% url 'profile' s.username %}" class="sugg-name">{{ s.username }}</a>
+          <div class="sugg-sub">Suggested for you</div>
+        </div>
+        <form method="post" action="{% url 'follow_user' s.username %}">
+          {% csrf_token %}
+          <button class="sugg-follow-btn" type="submit">Follow</button>
+        </form>
+      </div>
+      {% endfor %}
+      <div style="height:16px;"></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+function toggleComments(postId, expand) {
+  const list = document.getElementById('comments-list-' + postId);
+  const input = document.querySelector('#post-' + postId + ' .comment-input');
+  if (expand) {
+    list.style.maxHeight = list.style.maxHeight === 'none' ? '300px' : 'none';
+  }
+  if (input) { input.focus(); input.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+}
+function previewHomeImg(input) {
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      document.getElementById('homePreviewImg').src = e.target.result;
+      document.getElementById('homeImgPreview').style.display = 'block';
+      document.getElementById('homeCaption').style.height = '60px';
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+function clearHomeImg() {
+  document.querySelector('#homePostForm input[type=file]').value = '';
+  document.getElementById('homeImgPreview').style.display = 'none';
+}
+</script>
+{% endblock %}

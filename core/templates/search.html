@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Search · ApnaMedia{% endblock %}
+{% block content %}
+<div class="search-page">
+  <div class="search-header">
+    <h1>Search People</h1>
+    <form method="get" action="{% url 'search' %}">
+      <div class="search-input-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input type="text" name="q" value="{{ query }}" placeholder="Search by username…" autofocus>
+      </div>
+    </form>
+  </div>
+
+  {% if query %}
+    {% for item in users %}
+      <div class="search-result-card" style="cursor:default;">
+        <a href="{% url 'profile' item.user.username %}" style="display:flex;align-items:center;gap:14px;flex:1;text-decoration:none;color:inherit;">
+          <div class="avatar avatar-md">
+            {% if item.user.profile.avatar %}<img src="{{ item.user.profile.avatar.url }}" alt="">{% else %}{{ item.user.username|first|upper }}{% endif %}
+          </div>
+          <div class="search-result-info">
+            <div class="search-result-name">{{ item.user.username }}</div>
+            <div class="search-result-bio">
+              {% if item.user.profile.bio %}{{ item.user.profile.bio|truncatechars:50 }}{% else %}Pulse member{% endif %}
+            </div>
+          </div>
+        </a>
+        {% if user.is_authenticated and item.user != user %}
+          <form method="post" action="{% url 'follow_user' item.user.username %}">
+            {% csrf_token %}
+            <button class="btn {% if item.is_following %}btn-secondary btn-sm{% else %}btn-primary btn-sm{% endif %}" type="submit">
+              {% if item.is_following %}Following{% else %}Follow{% endif %}
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    {% empty %}
+      <div class="search-empty">
+        <div class="search-empty-icon">🔍</div>
+        <h3>No results for "{{ query }}"</h3>
+        <p style="font-size:14px;color:var(--text-muted);">Try a different username.</p>
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="search-empty">
+      <div class="search-empty-icon">👥</div>
+      <h3>Find people on Pulse</h3>
+      <p style="font-size:14px;color:var(--text-muted);">Search by username to find and follow people.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

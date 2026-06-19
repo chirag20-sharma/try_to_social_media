@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}{{ status.user.username }}'s Status · ApnaMedia{% endblock %}
+{% block content %}
+<div class="status-view-page">
+  <div class="status-view-card" id="statusCard">
+
+    <!-- Progress segments -->
+    <div class="status-progress-bar">
+      {% for s in all_statuses %}
+        <div class="status-progress-seg {% if s.id < status.id %}done{% elif s.id == status.id %}active{% endif %}"></div>
+      {% endfor %}
+    </div>
+
+    <!-- Top bar -->
+    <div class="status-top-bar">
+      <a href="{% url 'profile' status.user.username %}" class="avatar avatar-sm" style="border:2px solid rgba(255,255,255,.8);">
+        {% if status.user.profile.avatar %}<img src="{{ status.user.profile.avatar.url }}" alt="">{% else %}{{ status.user.username|first|upper }}{% endif %}
+      </a>
+      <div style="flex:1;">
+        <a href="{% url 'profile' status.user.username %}" style="color:#fff;font-weight:700;font-size:13px;text-decoration:none;">{{ status.user.username }}</a>
+        <div style="color:rgba(255,255,255,.7);font-size:11px;">{{ status.created_at|timesince }} ago</div>
+      </div>
+      <a href="{% url 'home' %}" style="color:rgba(255,255,255,.8);font-size:22px;line-height:1;text-decoration:none;">✕</a>
+    </div>
+
+    <!-- Status content -->
+    {% if status.image %}
+      <img src="{{ status.image.url }}" alt="status" style="width:100%;min-height:400px;max-height:600px;object-fit:cover;display:block;">
+      {% if status.text %}
+        <div style="position:absolute;bottom:80px;left:0;right:0;text-align:center;padding:0 24px;">
+          <div style="background:rgba(0,0,0,.5);color:#fff;font-size:20px;font-weight:700;padding:12px 20px;border-radius:12px;backdrop-filter:blur(4px);">{{ status.text }}</div>
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="status-text-only" style="background:{{ status.bg_color }};">
+        <div class="status-text-content">{{ status.text }}</div>
+      </div>
+    {% endif %}
+
+    <!-- Bottom bar -->
+    <div class="status-bottom-bar">
+      <div class="status-views-badge">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        {{ views_count }} view{{ views_count|pluralize }}
+      </div>
+      {% if is_owner %}
+        <form method="post" action="{% url 'delete_status' status.id %}">
+          {% csrf_token %}
+          <button type="submit" style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;padding:7px 14px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;backdrop-filter:blur(4px);" onclick="return confirm('Delete this status?')">
+            🗑 Delete
+          </button>
+        </form>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+<script>
+// Auto advance after 5s
+setTimeout(() => { window.location.href = "{% url 'home' %}"; }, 5000);
+
+// Keyboard: Escape to close
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') window.location.href = "{% url 'home' %}";
+});
+</script>
+{% endblock %}
